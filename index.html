@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solicitud Libreta Impresa - Sagrado Corazón de Jesús</title>
+<style>
+body { font-family: Arial, sans-serif; background-color: #f0f4f8; margin: 20px; }
+h1, h2 { text-align: center; color: #2c3e50; margin-bottom: 10px; }
+h2 { font-weight: normal; color: #34495e; }
+table { border-collapse: collapse; width: 100%; max-width: 700px; margin: 20px auto; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+th { background-color: #3498db; color: white; }
+select { width: 100%; padding: 6px; border-radius: 4px; border: 1px solid #ccc; }
+button { padding: 10px 20px; background-color: #2ecc71; color: white; border: none; border-radius: 4px; cursor: pointer; }
+button:hover { background-color: #27ae60; }
+.alert { text-align: center; margin-top: 20px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Escuela Sagrado Corazón de Jesús – Katuete</h1>
+<h2>Solicitud libreta impresa</h2>
+
+<table>
+  <tr>
+    <th>Turno</th>
+    <th>Grado</th>
+    <th>Estudiante</th>
+    <th>Desea recibir libreta impresa</th>
+    <th>Acción</th>
+  </tr>
+  <tr>
+    <td>
+      <select id="turno">
+        <option value="">Seleccione turno</option>
+      </select>
+    </td>
+    <td>
+      <select id="grado">
+        <option value="">Seleccione grado</option>
+      </select>
+    </td>
+    <td>
+      <select id="estudiante">
+        <option value="">Seleccione estudiante</option>
+      </select>
+    </td>
+    <td>
+      <select id="libreta">
+        <option value="">Seleccione</option>
+        <option value="Sí">Sí</option>
+        <option value="No">No</option>
+      </select>
+    </td>
+    <td>
+      <button id="enviar">Enviar</button>
+    </td>
+  </tr>
+</table>
+
+<div class="alert" id="alerta"></div>
+
+<script>
+const webAppURL = "https://script.google.com/macros/s/AKfycbz25hSwlysDdNsy3ixxGEw32jom2ETOIMjJ6wTqd978ZqGIBAOXaGIZfRKP8kQ6a8A5/exec";
+
+// Cargar turnos y grados al iniciar
+fetch(webAppURL + "?action=config")
+.then(resp => resp.json())
+.then(data => {
+  const turnoSelect = document.getElementById("turno");
+  const gradoSelect = document.getElementById("grado");
+
+  data.turnos.forEach(t => {
+    const option = document.createElement("option");
+    option.value = t;
+    option.textContent = t;
+    turnoSelect.appendChild(option);
+  });
+
+  data.grados.forEach(g => {
+    const option = document.createElement("option");
+    option.value = g;
+    option.textContent = g;
+    gradoSelect.appendChild(option);
+  });
+});
+
+// Función para cargar estudiantes según turno y grado
+function cargarEstudiantes() {
+  const turno = document.getElementById("turno").value;
+  const grado = document.getElementById("grado").value;
+  const estudianteSelect = document.getElementById("estudiante");
+  estudianteSelect.innerHTML = '<option value="">Seleccione estudiante</option>';
+
+  if(turno && grado){
+    fetch(`${webAppURL}?action=estudiantes&turno=${encodeURIComponent(turno)}&grado=${encodeURIComponent(grado)}`)
+    .then(resp => resp.json())
+    .then(data => {
+      data.estudiantes.forEach(e => {
+        const option = document.createElement("option");
+        option.value = e;
+        option.textContent = e;
+        estudianteSelect.appendChild(option);
+      });
+    });
+  }
+}
+
+// Eventos para actualizar estudiantes automáticamente
+document.getElementById("turno").addEventListener("change", cargarEstudiantes);
+document.getElementById("grado").addEventListener("change", cargarEstudiantes);
+
+// Enviar respuesta
+document.getElementById("enviar").addEventListener("click", () => {
+  const turno = document.getElementById("turno").value;
+  const grado = document.getElementById("grado").value;
+  const estudiante = document.getElementById("estudiante").value;
+  const libreta = document.getElementById("libreta").value;
+  const alerta = document.getElementById("alerta");
+
+  if(!turno || !grado || !estudiante || !libreta){
+    alerta.style.color = "red";
+    alerta.textContent = "Complete todos los campos antes de enviar.";
+    return;
+  }
+
+  const datos = { turno, grado, estudiante, libreta };
+
+  fetch(webAppURL, {
+    method: "POST",
+    body: JSON.stringify(datos)
+  })
+  .then(resp => resp.json())
+  .then(res => {
+    if(res.status === "success"){
+      alerta.style.color = "green";
+      alerta.textContent = "Respuesta enviada correctamente.";
+      document.getElementById("turno").value = "";
+      document.getElementById("grado").value = "";
+      document.getElementById("estudiante").innerHTML = '<option value="">Seleccione estudiante</option>';
+      document.getElementById("libreta").value = "";
+    } else {
+      alerta.style.color = "red";
+      alerta.textContent = "Error al enviar la respuesta.";
+    }
+  })
+  .catch(err => {
+    alerta.style.color = "red";
+    alerta.textContent = "Error: " + err;
+  });
+});
+</script>
+
+</body>
+</html>
